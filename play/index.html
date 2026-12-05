@@ -76,11 +76,12 @@
   const errorPanel = document.getElementById("error");
   const errorMessage = document.getElementById("error-message");
   const buildUrl = "Build";
+  const revision = "?v=5a2f72da810c85fe17a09535";
   const config = {
     arguments: [],
-    dataUrl: buildUrl + "/Chromebook-Web.data.unityweb",
-    frameworkUrl: buildUrl + "/Chromebook-Web.framework.js.unityweb",
-    codeUrl: buildUrl + "/Chromebook-Web.wasm.unityweb",
+    dataUrl: buildUrl + "/Chromebook-Web.data.unityweb" + revision,
+    frameworkUrl: buildUrl + "/Chromebook-Web.framework.js.unityweb" + revision,
+    codeUrl: buildUrl + "/Chromebook-Web.wasm.unityweb" + revision,
     streamingAssetsUrl: "StreamingAssets",
     companyName: "ChickenFPS Studio",
     productName: "ChickenFPS Chromebook",
@@ -98,7 +99,7 @@
     errorMessage.textContent = String(message || "未知加载错误");
   }
   const loader = document.createElement("script");
-  loader.src = buildUrl + "/Chromebook-Web.loader.js";
+  loader.src = buildUrl + "/Chromebook-Web.loader.js" + revision;
   loader.onload = () => {
     createUnityInstance(canvas, config, progress => {
       const percent = Math.round(progress * 100);
