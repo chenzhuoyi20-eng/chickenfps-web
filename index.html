@@ -75,13 +75,14 @@
   const errorPanel = document.getElementById("error");
   const errorMessage = document.getElementById("error-message");
   const buildUrl = "Build";
-  const revision = "?v=bbb22899338c0e5093b214ee";
+  const revision = "?v=e5ed4c20e5ab7fee079f905c";
   const config = {
     arguments: [],
     dataUrl: buildUrl + "/Chromebook-Web.data.unityweb" + revision,
     frameworkUrl: buildUrl + "/Chromebook-Web.framework.js.unityweb" + revision,
     codeUrl: buildUrl + "/Chromebook-Web.wasm.unityweb" + revision,
-    streamingAssetsUrl: "StreamingAssets",
+    // Unity resolves StreamingAssets relative to the page, not the HTML base tag.
+    streamingAssetsUrl: new URL("StreamingAssets", document.baseURI).href,
     companyName: "ChickenFPS Studio",
     productName: "ChickenFPS Chromebook",
     productVersion: "1.1",
