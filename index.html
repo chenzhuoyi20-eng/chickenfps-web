@@ -18,6 +18,11 @@
     .badges { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
     .badge { border:1px solid var(--line); border-radius:999px; padding:5px 10px; color:var(--muted); background:#0a111c; font-size:12px; }
     .badge.safe { color:var(--ok); }
+    #game-region { min-width:0; }
+    .game-tools { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px; }
+    .game-tools button { padding:7px 13px; min-height:36px; font-size:14px; }
+    .game-tools button:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+    #play-status { flex:1 1 280px; color:var(--muted); font-size:14px; }
     #game-shell { position:relative; overflow:hidden; width:100%; aspect-ratio:16/9; min-height:360px; border:1px solid var(--line); border-radius:14px; background:#020407; box-shadow:0 22px 65px #0009; }
     #unity-canvas { display:block; width:100%; height:100%; background:#020407; outline:none; }
     #loading { position:absolute; inset:0; display:grid; place-content:center; gap:14px; text-align:center; background:linear-gradient(#07101de8,#04070ced); }
@@ -31,7 +36,12 @@
     footer { display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap; padding:12px 3px 0; color:var(--muted); font-size:13px; }
     footer p { margin:0; }
     kbd { border:1px solid #45566c; border-bottom-width:2px; border-radius:4px; padding:1px 5px; background:#111b28; color:#dceaff; }
-    @media (max-width:760px) { body{padding:0} header{padding:10px 12px;margin:0} .badges{display:none} #game-shell{border:0;border-radius:0;min-height:100svh;aspect-ratio:auto} footer{display:none} }
+    body.game-expanded { overflow:hidden; }
+    #game-region.is-expanded { position:fixed; inset:0; z-index:10; width:100%; height:100%; }
+    #game-region:fullscreen { width:100%; height:100%; }
+    #game-region:is(.is-expanded,:fullscreen) { display:flex; flex-direction:column; background:var(--bg); padding:8px; }
+    #game-region:is(.is-expanded,:fullscreen) #game-shell { flex:1; min-height:0; aspect-ratio:auto; border-radius:0; }
+    @media (max-width:760px) { body{padding:0} header{padding:10px 12px;margin:0} .badges{display:none} .game-tools{padding-inline:10px} #game-shell{border:0;border-radius:0;min-height:max(280px,calc(100svh - 112px));aspect-ratio:auto} footer{display:none} }
   </style>
 </head>
 <body>
@@ -45,19 +55,26 @@
       <span class="badge">中文 · English · Español</span>
     </div>
   </header>
-  <section id="game-shell" aria-label="ChickenFPS 游戏窗口">
-    <canvas id="unity-canvas" width="1280" height="720" tabindex="0"></canvas>
-    <div id="loading" role="status" aria-live="polite">
-      <strong>正在安全加载游戏 / Loading game / Cargando juego</strong>
-      <div id="bar"><div id="fill"></div></div>
-      <span id="status">首次打开需要下载游戏数据，请保持此页面开启。</span>
+  <section id="game-region" aria-label="ChickenFPS 游戏窗口">
+    <div class="game-tools" aria-label="网页游戏控制">
+      <button type="button" id="view-toggle" aria-controls="game-region" aria-pressed="false">全屏 · Fullscreen</button>
+      <button type="button" id="retry-mouse" hidden>点击恢复鼠标 · Capture mouse</button>
+      <span id="play-status" role="status" aria-live="polite"></span>
     </div>
-    <div id="error">
-      <div id="error-card">
-        <h2>游戏没有成功加载</h2>
-        <p id="error-message"></p>
-        <p>若 Chrome 显示“由管理员阻止”或“危险网站”，这是学校设备的管理策略，不是游戏内错误。请把当前 HTTPS 地址交给学校管理员加入允许名单；不要关闭 Chromebook 的安全功能。</p>
-        <button type="button" onclick="location.reload()">重新加载</button>
+    <div id="game-shell">
+      <canvas id="unity-canvas" width="1280" height="720" tabindex="0"></canvas>
+      <div id="loading" role="status" aria-live="polite">
+        <strong>正在安全加载游戏 / Loading game / Cargando juego</strong>
+        <div id="bar"><div id="fill"></div></div>
+        <span id="status">首次打开需要下载游戏数据，请保持此页面开启。</span>
+      </div>
+      <div id="error">
+        <div id="error-card">
+          <h2>游戏没有成功加载</h2>
+          <p id="error-message"></p>
+          <p>若 Chrome 显示“由管理员阻止”或“危险网站”，这是学校设备的管理策略，不是游戏内错误。请把当前 HTTPS 地址交给学校管理员加入允许名单；不要关闭 Chromebook 的安全功能。</p>
+          <button type="button" onclick="location.reload()">重新加载</button>
+        </div>
       </div>
     </div>
   </section>
@@ -74,6 +91,77 @@
   const status = document.getElementById("status");
   const errorPanel = document.getElementById("error");
   const errorMessage = document.getElementById("error-message");
+  const region = document.getElementById("game-region");
+  const viewToggle = document.getElementById("view-toggle");
+  const retryMouse = document.getElementById("retry-mouse");
+  const playStatus = document.getElementById("play-status");
+
+  function syncView() {
+    const expanded = document.fullscreenElement === region || region.classList.contains("is-expanded");
+    viewToggle.setAttribute("aria-pressed", String(expanded));
+    viewToggle.textContent = expanded ? "退出大画面 · Exit expanded view" : "全屏 · Fullscreen";
+  }
+  function setExpanded(enabled) {
+    region.classList.toggle("is-expanded", enabled);
+    document.body.classList.toggle("game-expanded", enabled);
+    syncView();
+  }
+  viewToggle.addEventListener("click", async () => {
+    if (region.classList.contains("is-expanded")) return setExpanded(false);
+    if (document.fullscreenElement === region) {
+      await document.exitFullscreen().catch(() => syncView());
+      return;
+    }
+    if (document.fullscreenEnabled && region.requestFullscreen) {
+      try { await region.requestFullscreen(); syncView(); return; }
+      catch { /* Embedded and managed browsers may disallow native fullscreen. */ }
+    }
+    setExpanded(true);
+  });
+  document.addEventListener("fullscreenchange", syncView);
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && region.classList.contains("is-expanded") && !document.pointerLockElement)
+      setExpanded(false);
+  }, true);
+
+  const requestMouse = canvas.requestPointerLock;
+  let lastMouseRequest = -Infinity;
+  function mouseUnavailable() {
+    if (document.pointerLockElement === canvas) return;
+    retryMouse.hidden = !requestMouse;
+    playStatus.textContent = "此窗口无法捕获鼠标；可重试，或复制地址用 Chrome 打开。";
+    playStatus.lang = "zh-CN";
+  }
+  if (requestMouse) {
+    // Scope the handling to this canvas. Unity can request pointer lock without awaiting its promise.
+    // Older browsers report the result via the document events instead of returning a promise.
+    const expectedDenials = new Set(["WrongDocumentError","SecurityError","NotAllowedError","NotSupportedError","InvalidStateError","AbortError"]);
+    function onMouseDenied(error) {
+      if (!expectedDenials.has(error?.name)) throw error;
+      mouseUnavailable();
+    }
+    canvas.requestPointerLock = function(...options) {
+      lastMouseRequest = performance.now();
+      try {
+        const lock = requestMouse.apply(this, options);
+        return typeof lock?.catch === "function" ? lock.catch(onMouseDenied) : lock;
+      } catch (error) {
+        onMouseDenied(error);
+      }
+    };
+  }
+  document.addEventListener("pointerlockerror", () => {
+    if (performance.now() - lastMouseRequest < 1600) mouseUnavailable();
+  });
+  document.addEventListener("pointerlockchange", () => {
+    if (document.pointerLockElement !== canvas) return;
+    retryMouse.hidden = true;
+    playStatus.textContent = "";
+  });
+  retryMouse.addEventListener("click", () => {
+    canvas.focus({preventScroll:true});
+    canvas.requestPointerLock?.();
+  });
   const buildUrl = "Build";
   const revision = "?v=e5ed4c20e5ab7fee079f905c";
   const config = {
@@ -108,6 +196,7 @@
     }).then(instance => {
       loading.style.display = "none";
       canvas.focus();
+      if (!requestMouse && matchMedia("(pointer: fine)").matches) mouseUnavailable();
       window.chickenFPS = instance;
     }).catch(showError);
   };
