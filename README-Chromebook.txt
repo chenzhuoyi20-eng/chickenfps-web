@@ -22,6 +22,8 @@ CHICKEN FPS — Dell Chromebook 网页版
 - F2 调靶速，F3 清统计，F4 重置目标。射击线往前有 25、50、75、100 米标记。
 - 靶场内 K（或 F5）开始 30 秒挑战，使用全部移动靶和固定靶速；F3 可提前停止。
 - 皮肤仓库 → 人物：并排查看两队的实际角色，选择色卡可预览服装配色。蓝队为头盔和双折线，橙队为面巾和双斜线；袖标和背章不会随皮肤变色。
+- 武器预览：进入大型移动靶场，按 B 选择 AR-47、MR-4、PX-9 或 PS-1。按 T 检视，按 R 换弹，右键瞄准时只显示准线。按 3 切刀，再按 R 循环切换已拥有的刀型。
+- 武器美术：3DModelsCC0（CC0 1.0），https://3dmodelscc0.itch.io/free-cc0-guns-explosives-pack 与 https://3dmodelscc0.itch.io/free-cc0-melee-weapons-pack 。
 
 版本适配
 - Chromebook 自动使用 45 FPS 低功耗配置。
